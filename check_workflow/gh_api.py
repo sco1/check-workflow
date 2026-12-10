@@ -176,7 +176,7 @@ async def fetch_releases(
             rel = Release.from_node(r)
         except InvalidVersion:
             LOGGER.info(
-                f"{owner}/{repo_name}: Could not parse version '{r["tagName"]}', skipping..."
+                f"{owner}/{repo_name}: Could not parse version '{r['tagName']}', skipping..."
             )
             continue
 
@@ -188,7 +188,7 @@ async def fetch_releases(
                 releases.append(rel)
             else:
                 LOGGER.warning(
-                    f"{owner}/{repo_name}: Release '{r["tagName"]}' does not meet cooldown, skipping..."  # noqa: E501
+                    f"{owner}/{repo_name}: Release '{r['tagName']}' does not meet cooldown, skipping..."  # noqa: E501
                 )
 
     releases.sort(key=operator.attrgetter("ver"), reverse=True)

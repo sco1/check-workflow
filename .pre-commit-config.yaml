@@ -3,10 +3,6 @@ ci:
   autoupdate_schedule: quarterly
 
 repos:
-  - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: 26.10.1
-    hooks:
-      - id: black
   - repo: https://github.com/pycqa/isort
     rev: 10.0.0b3
     hooks:
@@ -40,6 +36,7 @@ repos:
     rev: v0.17.6
     hooks:
       - id: ruff-check
+      - id: ruff-format
   - repo: https://github.com/astral-sh/ty-pre-commit
     rev: v1.3.0
     hooks:

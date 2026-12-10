@@ -87,7 +87,9 @@ async def test_fetch_all_latest(mocker: MockerFixture) -> None:
     mocker.patch("check_workflow.sha_swap.fetch_releases", side_effect=_mocked_fetch)
 
     latest = await _fetch_all_latest(
-        session="", dependencies=TRUTH_GATHER, cooldown=None  # ty: ignore[invalid-argument-type]
+        session="",  # ty: ignore[invalid-argument-type]
+        dependencies=TRUTH_GATHER,
+        cooldown=None,
     )
 
     assert latest == TRUTH_LATEST
