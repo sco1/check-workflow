@@ -71,7 +71,7 @@ async def _mocked_fetch(**kwargs: dict[str, t.Any]) -> list[Release]:
         ],
     }
 
-    return release_map[(kwargs["owner"], kwargs["repo_name"])]  # type: ignore[index]
+    return release_map[(kwargs["owner"], kwargs["repo_name"])]  # ty: ignore[invalid-argument-type]
 
 
 @pytest.mark.asyncio
@@ -86,7 +86,9 @@ async def test_fetch_all_latest(mocker: MockerFixture) -> None:
     }
     mocker.patch("check_workflow.sha_swap.fetch_releases", side_effect=_mocked_fetch)
 
-    latest = await _fetch_all_latest(session="", dependencies=TRUTH_GATHER, cooldown=None)  # type: ignore[arg-type]
+    latest = await _fetch_all_latest(
+        session="", dependencies=TRUTH_GATHER, cooldown=None  # ty: ignore[invalid-argument-type]
+    )
 
     assert latest == TRUTH_LATEST
 
@@ -193,3 +195,72 @@ def test_swap_to_sha_skip_existing(tmp_path: Path) -> None:
         base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases=SWAP_LATEST, dry_run=False
     )
     assert SAMPLE_WF.read_text() == SAMPLE_SWAP_WORKFLOW_SKIP_SHA
+
+
+SAMPLE_SWAP_WORKFLOW_MIXED_USES = """\
+jobs:
+  lint:
+    steps:
+    - uses: actions/checkout@v1.0.0
+
+    - name: Install dependencies
+      run: uv sync --all-extras --dev
+
+    - name: Use local
+      uses: ./.github/actions/local
+
+    - name: Docker step
+      uses: docker://alpine:3.8
+
+    - name: Use same repo
+      uses: $/.github/actions/build
+
+    - name: Use sub-action
+      uses: actions/cache/save@v4
+
+    - name: Use expression
+      uses: "${{ matrix.action }}"
+
+  reusable:
+    uses: octo/wf/.github/workflows/ci.yml@v1
+"""
+
+SAMPLE_SWAP_WORKFLOW_MIXED_USES_SWAP_TRUTH = """\
+jobs:
+  lint:
+    steps:
+    - uses: actions/checkout@abc123  # 1.0.0
+
+    - name: Install dependencies
+      run: uv sync --all-extras --dev
+
+    - name: Use local
+      uses: ./.github/actions/local
+
+    - name: Docker step
+      uses: docker://alpine:3.8
+
+    - name: Use same repo
+      uses: $/.github/actions/build
+
+    - name: Use sub-action
+      uses: actions/cache/save@v4
+
+    - name: Use expression
+      uses: "${{ matrix.action }}"
+
+  reusable:
+    uses: octo/wf/.github/workflows/ci.yml@v1
+"""
+
+
+def test_swap_to_sha_skip_unsupported(tmp_path: Path) -> None:
+    WF_NAME = "sample.yml"
+    SAMPLE_WF = tmp_path / WF_NAME
+    SAMPLE_WF.write_text(SAMPLE_SWAP_WORKFLOW_MIXED_USES)
+
+    SWAP_WORKFLOWS = {"sample.yml": SAMPLE_SWAP_WORKFLOW_MIXED_USES}
+    swap_to_sha(
+        base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases=SWAP_LATEST, dry_run=False
+    )
+    assert SAMPLE_WF.read_text() == SAMPLE_SWAP_WORKFLOW_MIXED_USES_SWAP_TRUTH

@@ -145,3 +145,71 @@ def test_bump_retain_comment(tmp_path: Path) -> None:
 
     bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW_BUMPED_WITH_COMMENT
+
+
+SAMPLE_WORKFLOW_MIXED_USES = """\
+jobs:
+  lint:
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: uv sync --all-extras --dev
+
+    - name: Use local
+      uses: ./.github/actions/local
+
+    - name: Docker step
+      uses: docker://alpine:3.8
+
+    - name: Use same repo
+      uses: $/.github/actions/build
+
+    - name: Use sub-action
+      uses: actions/cache/save@v4
+
+    - name: Use expression
+      uses: "${{ matrix.action }}"
+
+  reusable:
+    uses: octo/wf/.github/workflows/ci.yml@v1
+"""
+
+SAMPLE_WORKFLOW_MIXED_USES_BUMPED = """\
+jobs:
+  lint:
+    steps:
+    - uses: actions/checkout@v6.0.0
+
+    - name: Install dependencies
+      run: uv sync --all-extras --dev
+
+    - name: Use local
+      uses: ./.github/actions/local
+
+    - name: Docker step
+      uses: docker://alpine:3.8
+
+    - name: Use same repo
+      uses: $/.github/actions/build
+
+    - name: Use sub-action
+      uses: actions/cache/save@v4
+
+    - name: Use expression
+      uses: "${{ matrix.action }}"
+
+  reusable:
+    uses: octo/wf/.github/workflows/ci.yml@v1
+"""
+
+
+def test_bump_skip_unsupported(tmp_path: Path) -> None:
+    WF_NAME = "sample.yml"
+    SAMPLE_WF = tmp_path / WF_NAME
+    SAMPLE_WF.write_text(SAMPLE_WORKFLOW_MIXED_USES)
+
+    OUTDATED = {WF_NAME: SINGLE_BUMP_OUTDATED_VER}
+
+    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
+    assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW_MIXED_USES_BUMPED

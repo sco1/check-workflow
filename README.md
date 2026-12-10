@@ -76,11 +76,11 @@ usage: CheckWorkflow local [-h] [-r ROOT] [-m]
 
 options:
   -h, --help       show this help message and exit
-  -r, --root ROOT  Workflow or project root (default: ./.github/workflows)
+  -r, --root ROOT  Workflow or project root (default: .github/workflows)
   -m, --markdown   Format report as markdown (default: False)
 ```
 
-<!-- [[[end]]] (sum: LGGYb+zHR1) -->
+<!-- [[[end]]] (sum: NRgOi9riVW) -->
 
 ### Remote
 
@@ -106,11 +106,11 @@ positional arguments:
 options:
   -h, --help           show this help message and exit
   -b, --branch BRANCH  Query branch (default: main)
-  -r, --root ROOT      Workflow root (default: ./.github/workflows)
+  -r, --root ROOT      Workflow root (default: .github/workflows)
   -m, --markdown       Format report as markdown (default: False)
 ```
 
-<!-- [[[end]]] (sum: uoPkOPvjju) -->
+<!-- [[[end]]] (sum: D4QS7X9DnW) -->
 
 ### Bump
 
@@ -131,12 +131,12 @@ usage: CheckWorkflow bump [-h] [-r ROOT] [--sha] [--dry-run]
 
 options:
   -h, --help       show this help message and exit
-  -r, --root ROOT  Workflow or project root (default: ./.github/workflows)
+  -r, --root ROOT  Workflow or project root (default: .github/workflows)
   --sha            Pin to SHA (default: False)
   --dry-run        Preview the requested diff (default: False)
 ```
 
-<!-- [[[end]]] (sum: HwuLeCQCfI) -->
+<!-- [[[end]]] (sum: PVrYlgPDfd) -->
 
 ### Add SHA
 
@@ -157,11 +157,11 @@ usage: CheckWorkflow add_sha [-h] [-r ROOT] [--dry-run]
 
 options:
   -h, --help       show this help message and exit
-  -r, --root ROOT  Workflow or project root (default: ./.github/workflows)
+  -r, --root ROOT  Workflow or project root (default: .github/workflows)
   --dry-run        Preview the requested diff (default: False)
 ```
 
-<!-- [[[end]]] (sum: R1o4bXC/F5) -->
+<!-- [[[end]]] (sum: MKwYWX+LHY) -->
 
 ## Why Don't You Just Use Dependabot?
 

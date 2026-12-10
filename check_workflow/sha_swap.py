@@ -9,7 +9,7 @@ from ruamel.yaml import YAML
 from check_workflow import WORKFLOW_T
 from check_workflow.dep_bumper import SPEC_RE
 from check_workflow.gh_api import Release, fetch_releases
-from check_workflow.workflow import UsesSpec, extract_workflow_dependencies
+from check_workflow.workflow import UsesSpec, _is_supported_uses, extract_workflow_dependencies
 
 LOGGER = logging.getLogger(__name__)
 
@@ -74,9 +74,11 @@ def swap_to_sha(
         raw_lines = wf_filepath.read_text().splitlines()
 
         for j in wf_data["jobs"].values():
-            for step in j["steps"]:
+            for step in j.get("steps", []):
                 uses = step.get("uses")
                 if not uses:
+                    continue
+                if not _is_supported_uses(uses):
                     continue
 
                 spec = UsesSpec.from_raw(uses)

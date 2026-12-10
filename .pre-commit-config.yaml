@@ -1,4 +1,5 @@
 ci:
+  skip: [ty]
   autoupdate_schedule: quarterly
 
 repos:
@@ -39,6 +40,11 @@ repos:
     rev: v0.17.6
     hooks:
       - id: ruff-check
+  - repo: https://github.com/astral-sh/ty-pre-commit
+    rev: v1.3.0
+    hooks:
+      - id: ty
+        args: [--isolated, --no-python-downloads]
   - repo: https://github.com/rvben/rumdl-pre-commit
     rev: v0.3.6
     hooks:

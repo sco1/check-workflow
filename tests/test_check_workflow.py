@@ -10,11 +10,40 @@ from check_workflow.workflow import (
     JobDependency,
     OutdatedDep,
     UsesSpec,
+    _is_supported_uses,
     _resolve_workflow_dir,
     extract_workflow_dependencies,
     fetch_local,
     report_outdated,
 )
+
+SUPPORTED_USES_TEST_CASES = (
+    ("actions/checkout@v4", True),
+    ("actions/checkout@v6.0.0", True),
+    ("actions/checkout@8f4b7f84864484a7bf31766abe9204da3cbe65b3", True),
+    ("  actions/checkout@v4  ", True),
+    ("", False),
+    ("./.github/actions/local", False),
+    ("../.other/actions/local", False),
+    ("docker://alpine:3.8", False),
+    ("docker://ghcr.io/owner/image@sha256:abc123", False),
+    ("$/.github/actions/build", False),
+    ("actions/cache/save@v4", False),
+    ("octo/wf/.github/workflows/ci.yml@v1", False),
+    ("${{ matrix.action }}", False),
+    ("owner/${{ matrix.repo }}@v1", False),
+    ("owner/repo", False),
+    ("owner/repo@", False),
+    ("owner/repo@v1@v2", False),
+    ("/repo@v1", False),
+    ("owner/@v1", False),
+)
+
+
+@pytest.mark.parametrize(("uses", "truth_out"), SUPPORTED_USES_TEST_CASES)
+def test_is_supported_uses(uses: str, truth_out: bool) -> None:
+    assert _is_supported_uses(uses) == truth_out
+
 
 SPEC_FROM_RAW_TEST_CASES = (
     (
@@ -115,6 +144,41 @@ jobs:
 def test_extract_dependencies_skip_docker() -> None:
     extracted = extract_workflow_dependencies(SAMPLE_WORKFLOW_USES_DOCKER)
     assert not extracted
+
+
+SAMPLE_WORKFLOW_MIXED_USES = """\
+jobs:
+  lint:
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Use local
+      uses: ./.github/actions/local
+
+    - name: Docker step
+      uses: docker://alpine:3.8
+
+    - name: Use same repo
+      uses: $/.github/actions/build
+
+    - name: Use sub-action
+      uses: actions/cache/save@v4
+
+    - name: Use expression
+      uses: "${{ matrix.action }}"
+
+  reusable:
+    uses: octo/wf/.github/workflows/ci.yml@v1
+"""
+
+
+def test_extract_dependencies_skip_unsupported() -> None:
+    TRUTH_DEPENDENCIES = [
+        JobDependency(job="lint", step_name=None, uses=UsesSpec.from_raw("actions/checkout@v4")),
+    ]
+
+    extracted = extract_workflow_dependencies(SAMPLE_WORKFLOW_MIXED_USES)
+    assert extracted == TRUTH_DEPENDENCIES
 
 
 @pytest.mark.asyncio
