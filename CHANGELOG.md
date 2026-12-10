@@ -4,6 +4,10 @@ Versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (`<ma
 
 ## `[v1.6.0]`
 
+### Added
+
+* #43 Workflow file modifications now trigger a CLI message if actions.lock is present to remind the user to relock
+
 ### Changed
 
 * #44 Local workflow resolution will also attempt to treat the provided root as the project root before failing

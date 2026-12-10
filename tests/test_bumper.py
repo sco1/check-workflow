@@ -28,11 +28,13 @@ def test_bump_workflows_no_change(tmp_path: Path) -> None:
     SAMPLE_WF.write_text(SAMPLE_WORKFLOW)
 
     OUTDATED: dict[str, list[OutdatedDep]] = {WF_NAME: []}
-    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
+    changed = bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW
+    assert not changed
 
-    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=True, dry_run=False)
+    changed = bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=True, dry_run=False)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW
+    assert not changed
 
 
 SAMPLE_WORKFLOW_SINGLE_BUMP_TRUTH = """\
@@ -76,8 +78,9 @@ def test_single_bump_ver(tmp_path: Path) -> None:
 
     OUTDATED = {WF_NAME: SINGLE_BUMP_OUTDATED_VER}
 
-    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
+    changed = bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW_SINGLE_BUMP_TRUTH
+    assert changed
 
 
 def test_single_bump_sha(tmp_path: Path) -> None:
@@ -87,8 +90,9 @@ def test_single_bump_sha(tmp_path: Path) -> None:
 
     OUTDATED = {WF_NAME: SINGLE_BUMP_OUTDATED_VER}
 
-    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=True, dry_run=False)
+    changed = bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=True, dry_run=False)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW_SINGLE_BUMP_TRUTH_SHA
+    assert changed
 
 
 TRUTH_SINGLE_DIFF = """\
@@ -108,8 +112,9 @@ def test_single_bump_dry_run(tmp_path: Path, capsys: pytest.CaptureFixture) -> N
 
     OUTDATED = {WF_NAME: SINGLE_BUMP_OUTDATED_VER}
 
-    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=True, dry_run=True)
+    changed = bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=True, dry_run=True)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW
+    assert changed  # Dry runs report what would change
 
     captured = capsys.readouterr()
     assert captured.out == TRUTH_SINGLE_DIFF
@@ -143,8 +148,9 @@ def test_bump_retain_comment(tmp_path: Path) -> None:
 
     OUTDATED = {WF_NAME: SINGLE_BUMP_OUTDATED_VER}
 
-    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
+    changed = bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW_BUMPED_WITH_COMMENT
+    assert changed
 
 
 SAMPLE_WORKFLOW_MIXED_USES = """\
@@ -211,5 +217,6 @@ def test_bump_skip_unsupported(tmp_path: Path) -> None:
 
     OUTDATED = {WF_NAME: SINGLE_BUMP_OUTDATED_VER}
 
-    bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
+    changed = bump_workflows(base_dir=tmp_path, outdated=OUTDATED, use_sha=False, dry_run=False)
     assert SAMPLE_WF.read_text() == SAMPLE_WORKFLOW_MIXED_USES_BUMPED
+    assert changed

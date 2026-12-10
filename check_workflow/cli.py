@@ -86,7 +86,12 @@ async def _local_bump_pipeline(
         outdated = await report_outdated(session, workflows, cooldown)
 
     if outdated:
-        bump_workflows(base_dir=root, outdated=outdated, use_sha=use_sha, dry_run=dry_run)
+        changed = bump_workflows(base_dir=root, outdated=outdated, use_sha=use_sha, dry_run=dry_run)
+        if changed and (root / "actions.lock").exists():
+            if not dry_run:
+                print(
+                    "actions.lock is likely now stale. Run `gh actions-lock` to relock before committing"  # noqa: E501
+                )
 
 
 async def _local_swap_sha_pipeline(
@@ -103,7 +108,14 @@ async def _local_swap_sha_pipeline(
     async with CLIENT as session:
         latest = await _fetch_all_latest(session=session, dependencies=deps, cooldown=cooldown)
 
-    swap_to_sha(base_dir=root, raw_workflows=workflows, latest_releases=latest, dry_run=dry_run)
+    changed = swap_to_sha(
+        base_dir=root, raw_workflows=workflows, latest_releases=latest, dry_run=dry_run
+    )
+    if changed and (root / "actions.lock").exists():
+        if not dry_run:
+            print(
+                "actions.lock is likely now stale. Run `gh actions-lock` to relock before committing"  # noqa: E501
+            )
 
 
 def main() -> None:  # noqa: D103

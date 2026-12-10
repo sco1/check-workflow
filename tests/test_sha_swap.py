@@ -129,10 +129,11 @@ def test_swap_to_sha(tmp_path: Path) -> None:
     SAMPLE_WF.write_text(SAMPLE_SWAP_WORKFLOW)
 
     SWAP_WORKFLOWS = {"sample.yml": SAMPLE_SWAP_WORKFLOW}
-    swap_to_sha(
+    changed = swap_to_sha(
         base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases=SWAP_LATEST, dry_run=False
     )
     assert SAMPLE_WF.read_text() == SAMPLE_SWAP_WORKFLOW_SWAP_TRUTH
+    assert changed
 
 
 def test_swap_to_sha_skip_empty_releases(tmp_path: Path) -> None:
@@ -141,8 +142,11 @@ def test_swap_to_sha_skip_empty_releases(tmp_path: Path) -> None:
     SAMPLE_WF.write_text(SAMPLE_SWAP_WORKFLOW)
 
     SWAP_WORKFLOWS = {"sample.yml": SAMPLE_SWAP_WORKFLOW}
-    swap_to_sha(base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases={}, dry_run=False)
+    changed = swap_to_sha(
+        base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases={}, dry_run=False
+    )
     assert SAMPLE_WF.read_text() == SAMPLE_SWAP_WORKFLOW
+    assert not changed
 
 
 TRUTH_DIFF = """\
@@ -164,10 +168,11 @@ def test_swap_to_sha_dry_run(tmp_path: Path, capsys: pytest.CaptureFixture) -> N
     SAMPLE_WF.write_text(SAMPLE_SWAP_WORKFLOW)
 
     SWAP_WORKFLOWS = {"sample.yml": SAMPLE_SWAP_WORKFLOW}
-    swap_to_sha(
+    changed = swap_to_sha(
         base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases=SWAP_LATEST, dry_run=True
     )
     assert SAMPLE_WF.read_text() == SAMPLE_SWAP_WORKFLOW
+    assert changed  # Dry runs report what would change
 
     captured = capsys.readouterr()
     assert captured.out == TRUTH_DIFF
@@ -191,10 +196,11 @@ def test_swap_to_sha_skip_existing(tmp_path: Path) -> None:
 
     SWAP_WORKFLOWS = {"sample.yml": SAMPLE_SWAP_WORKFLOW_SKIP_SHA}
 
-    swap_to_sha(
+    changed = swap_to_sha(
         base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases=SWAP_LATEST, dry_run=False
     )
     assert SAMPLE_WF.read_text() == SAMPLE_SWAP_WORKFLOW_SKIP_SHA
+    assert not changed
 
 
 SAMPLE_SWAP_WORKFLOW_MIXED_USES = """\
@@ -260,7 +266,8 @@ def test_swap_to_sha_skip_unsupported(tmp_path: Path) -> None:
     SAMPLE_WF.write_text(SAMPLE_SWAP_WORKFLOW_MIXED_USES)
 
     SWAP_WORKFLOWS = {"sample.yml": SAMPLE_SWAP_WORKFLOW_MIXED_USES}
-    swap_to_sha(
+    changed = swap_to_sha(
         base_dir=tmp_path, raw_workflows=SWAP_WORKFLOWS, latest_releases=SWAP_LATEST, dry_run=False
     )
     assert SAMPLE_WF.read_text() == SAMPLE_SWAP_WORKFLOW_MIXED_USES_SWAP_TRUTH
+    assert changed
