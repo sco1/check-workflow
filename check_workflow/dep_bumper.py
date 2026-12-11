@@ -5,7 +5,7 @@ from pathlib import Path
 
 from ruamel.yaml import YAML
 
-from check_workflow.workflow import OutdatedDep, UsesSpec
+from check_workflow.workflow import OutdatedDep, UsesSpec, _is_supported_uses
 
 LOGGER = logging.getLogger(__name__)
 
@@ -17,7 +17,7 @@ def bump_workflows(
     outdated: dict[str, list[OutdatedDep]],
     use_sha: bool,
     dry_run: bool,
-) -> None:
+) -> bool:
     """
     Use the provided collection of outdated dependencies to bump the containing workflow files.
 
@@ -25,12 +25,15 @@ def bump_workflows(
     with the corresponding version commented alongside. Otherwise, the dependency will be pinned to
     the full version specification.
 
+    Returns `True` if any files were modified (or, for a dry run, would be modified).
+
     NOTE: Existing comments inline with `uses:` specifications being bumped will be preserved only
     if `use_sha` is `False`.
     """
     yaml = YAML(typ="rt")
     yaml.preserve_quotes = True
 
+    changed_any = False
     for wf_name, deps in outdated.items():
         print(f"Bumping dependencies in {wf_name}...")
         changed = False
@@ -42,9 +45,11 @@ def bump_workflows(
         raw_lines = wf.read_text().splitlines()
 
         for j in wf_data["jobs"].values():
-            for step in j["steps"]:
+            for step in j.get("steps", []):
                 uses = step.get("uses")
                 if not uses:
+                    continue
+                if not _is_supported_uses(uses):
                     continue
 
                 spec = UsesSpec.from_raw(uses)
@@ -70,6 +75,7 @@ def bump_workflows(
                 changed = True
 
         if changed:
+            changed_any = True
             if not dry_run:
                 LOGGER.debug(f"Writing changes to {wf_name}")
                 raw_lines.append("")  # Ensure file ends with a newline
@@ -85,3 +91,5 @@ def bump_workflows(
 
                 # Strip trailing whitespace to make testing easier
                 print("\n".join(line.rstrip() for line in diff))
+
+    return changed_any

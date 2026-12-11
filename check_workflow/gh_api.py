@@ -9,9 +9,8 @@ from dataclasses import dataclass
 
 import httpx
 from dotenv import load_dotenv
-from gql import Client
+from gql import Client, gql
 from gql import __version__ as __gql_ver__
-from gql import gql
 from gql.client import AsyncClientSession
 from gql.transport.httpx import HTTPXAsyncTransport
 from httpx import Timeout
@@ -177,7 +176,7 @@ async def fetch_releases(
             rel = Release.from_node(r)
         except InvalidVersion:
             LOGGER.info(
-                f"{owner}/{repo_name}: Could not parse version '{r["tagName"]}', skipping..."
+                f"{owner}/{repo_name}: Could not parse version '{r['tagName']}', skipping..."
             )
             continue
 
@@ -189,7 +188,7 @@ async def fetch_releases(
                 releases.append(rel)
             else:
                 LOGGER.warning(
-                    f"{owner}/{repo_name}: Release '{r["tagName"]}' does not meet cooldown, skipping..."  # noqa: E501
+                    f"{owner}/{repo_name}: Release '{r['tagName']}' does not meet cooldown, skipping..."  # noqa: E501
                 )
 
     releases.sort(key=operator.attrgetter("ver"), reverse=True)

@@ -9,7 +9,7 @@ from ruamel.yaml import YAML
 from check_workflow import WORKFLOW_T
 from check_workflow.dep_bumper import SPEC_RE
 from check_workflow.gh_api import Release, fetch_releases
-from check_workflow.workflow import UsesSpec, extract_workflow_dependencies
+from check_workflow.workflow import UsesSpec, _is_supported_uses, extract_workflow_dependencies
 
 LOGGER = logging.getLogger(__name__)
 
@@ -55,15 +55,18 @@ def swap_to_sha(
     raw_workflows: WORKFLOW_T,
     latest_releases: dict[tuple[str, str], Release],
     dry_run: bool,
-) -> None:
+) -> bool:
     """
     Swap all version-pinned `uses` statements to the SHA pin of their specified latest version.
+
+    Returns `True` if any files were modified (or, for a dry run, would be modified).
 
     NOTE: Existing comments inline with `uses:` specifications will be overwritten.
     """
     yaml = YAML(typ="rt")
     yaml.preserve_quotes = True
 
+    changed_any = False
     for wf_name, wf in raw_workflows.items():
         print(f"Swapping all pins to SHA in {wf_name} ...")
         changed = False
@@ -74,9 +77,11 @@ def swap_to_sha(
         raw_lines = wf_filepath.read_text().splitlines()
 
         for j in wf_data["jobs"].values():
-            for step in j["steps"]:
+            for step in j.get("steps", []):
                 uses = step.get("uses")
                 if not uses:
+                    continue
+                if not _is_supported_uses(uses):
                     continue
 
                 spec = UsesSpec.from_raw(uses)
@@ -96,6 +101,7 @@ def swap_to_sha(
                 changed = True
 
         if changed:
+            changed_any = True
             if not dry_run:
                 LOGGER.debug(f"Writing changes to {wf_name}")
                 raw_lines.append("")  # Ensure file ends with a newline
@@ -111,3 +117,5 @@ def swap_to_sha(
 
                 # Strip trailing whitespace to make testing easier
                 print("\n".join(line.rstrip() for line in diff))
+
+    return changed_any

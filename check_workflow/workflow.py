@@ -1,4 +1,5 @@
 import datetime as dt
+import logging
 import string
 import typing as t
 from collections import defaultdict
@@ -9,8 +10,34 @@ from packaging.version import Version
 from prettytable import PrettyTable, TableStyle
 from ruamel.yaml import YAML
 
-from check_workflow import WORKFLOW_T
+from check_workflow import WORKFLOW_ROOT, WORKFLOW_T
 from check_workflow.gh_api import Release, fetch_releases
+
+LOGGER = logging.getLogger(__name__)
+
+
+def _is_supported_uses(uses: str) -> bool:
+    """
+    Determine whether the provided step `uses:` value is a supported action specification.
+
+    Only remote actions of the form `<owner>/<repo>@<ref>` are supported, where `<ref>` is a version
+    tag or SHA. All other specifications, e.g. local, Docker, or same-repository actions, reusable
+    workflows, etc., are not supported.
+    """
+    uses = uses.strip()
+
+    if "${{" in uses:
+        return False
+
+    action, sep, ref = uses.partition("@")
+    if not sep or not ref or ("@" in ref):
+        return False
+
+    segments = action.split("/")
+    if len(segments) != 2 or not all(segments):
+        return False
+
+    return True
 
 
 class UsesSpec(t.NamedTuple):  # noqa: D101
@@ -67,15 +94,12 @@ def extract_workflow_dependencies(raw_workflow: str) -> list[JobDependency]:
 
     extracted_dependencies = []
     for job, job_params in loaded["jobs"].items():
-        for step in job_params["steps"]:
+        for step in job_params.get("steps", []):
             uses = step.get("uses", None)
 
             if uses is None:
                 continue
-
-            if uses.startswith("docker"):
-                continue
-            elif uses.startswith("./") or uses.startswith("../"):
+            if not _is_supported_uses(uses):
                 continue
 
             extracted_dependencies.append(
@@ -126,7 +150,7 @@ async def report_outdated(
             # comparison happens we can go with this assumption vs. adding more narrowing logic
             is_outdated = False
             if dep.uses.sha is None:
-                if latest.ver > dep.uses.spec:  # type: ignore[operator]
+                if latest.ver > dep.uses.spec:  # ty: ignore[unsupported-operator]
                     is_outdated = True
             else:
                 if latest.tag_hash != dep.uses.sha:
@@ -170,8 +194,8 @@ def format_outdated(
                 uses_spec = dep.spec.uses.spec
                 latest_spec = dep.latest.ver
             else:
-                uses_spec = dep.spec.uses.sha[:7]  # type: ignore[index,assignment]
-                latest_spec = dep.latest.tag_hash[:7]  # type: ignore[assignment]
+                uses_spec = dep.spec.uses.sha[:7]  # ty: ignore[not-subscriptable]
+                latest_spec = dep.latest.tag_hash[:7]
 
             table.add_row(
                 [
@@ -189,8 +213,31 @@ def format_outdated(
     return "\n".join(comps)
 
 
+def _resolve_workflow_dir(base_dir: Path) -> Path:
+    """
+    Basic resolver for the base GHA workflows directory, assumed to be `.../workflows/`.
+
+    If the provided `base_dir` is not the workflows directory, it is assumed to be the project's
+    root and `/.github/workflows` is appended.
+    """
+    # GitHub mandates that the top-level folder is `.github/workflows/` so this should be a good
+    # enough check
+    if base_dir.name.lower() != "workflows":
+        LOGGER.debug(
+            f"Provided base dir '{base_dir}' not a 'workflows' folder, treating as repo root"
+        )
+        base_dir = base_dir / WORKFLOW_ROOT
+
+    return base_dir
+
+
 def fetch_local(base_dir: Path) -> WORKFLOW_T:
-    """Parse all `*.yml` files present in the specified base directory."""
+    """
+    Parse all `*.yml` files present in the specified base directory.
+
+    NOTE: YAML files are searched for relative to the provided `base_dir`. It is assumed that the
+    provided path is the `.github/workflows` directory; no verification is performed.
+    """
     workflows = {}
     for yml in base_dir.glob("*.yml", case_sensitive=False):
         workflows[yml.name] = yml.read_text()
